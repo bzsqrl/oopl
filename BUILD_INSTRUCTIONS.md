@@ -100,6 +100,17 @@ This section explains how to run and build Oopl on macOS. The Mac app is **unive
     ```
     *Note: The app uses `libs/ffmpeg` and `libs/ffprobe` if present (see below), otherwise falls back to `ffmpeg`/`ffprobe` on your PATH.*
 
+### Testing
+
+`tests/ui_test.py` opens the app window and runs through its UI behaviours: the drag-and-drop library, dropped files and folders, clip durations, queue scrolling, editing values, arrow keys, and an export in every format. It makes its own test clips and prints a PASS/FAIL line per check:
+
+```bash
+venv-universal/bin/python tests/ui_test.py
+arch -x86_64 venv-universal/bin/python tests/ui_test.py   # the Intel side, under Rosetta
+```
+
+It uses the drag-and-drop library from `libs/tkdnd` (run `build_tkdnd_mac.sh` first), the same one the app bundles. It can't make a real drag from Finder or real trackpad input, so after changing either, try them by hand in the built app.
+
 ### Building the .app Bundle
 
 To create a standalone `Oopl.app`, we use PyInstaller.

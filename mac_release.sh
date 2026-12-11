@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds a signed, notarized, universal (Apple silicon + Intel) Oopl.app and
 # packages it for release as
-# Oopl-v<version>-macOS.zip (an Oopl folder with the app and FFMPEG-LICENSE.txt).
+# Oopl-v<version>-macOS.zip (an Oopl folder with the app, LICENSE and
+# FFMPEG-LICENSE.txt).
 #   sh mac_release.sh
 # Run from anywhere; uses venv-universal (or $OOPL_PYTHON), which must be the
 # python.org universal2 Python (see BUILD_INSTRUCTIONS.md), and libs/ffmpeg,
@@ -91,6 +92,6 @@ if [ "${OOPL_NOTARIZE:-1}" != "0" ]; then
 fi
 
 ditto "$app" "$stage/Oopl.app"
-cp FFMPEG-LICENSE.txt "$stage/"
+cp LICENSE FFMPEG-LICENSE.txt "$stage/"
 ditto -c -k --sequesterRsrc --keepParent "$stage" "$zip"
 echo "$zip ($archs)"

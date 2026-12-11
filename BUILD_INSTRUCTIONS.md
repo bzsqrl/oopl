@@ -52,7 +52,7 @@ If `pyinstaller` isn't recognized, use `python -m PyInstaller Oopl.spec`. The bu
 
 - `dist\Oopl.exe`: a single portable file (~145 MB) with Python, the GUI libraries and FFmpeg inside. Rebuilding **overwrites** it, so rename the previous one first if you want to keep it.
 - `build\` holds intermediate files and can be deleted.
-- When distributing, zip an `Oopl` folder containing `Oopl.exe` and `FFMPEG-LICENSE.txt` (from the repo root) as `Oopl-vX.Y.Z-Windows.zip`. FFmpeg is GPL-licensed and the license must accompany it.
+- When distributing, zip an `Oopl` folder containing `Oopl.exe`, `LICENSE` and `FFMPEG-LICENSE.txt` (both from the repo root) as `Oopl-vX.Y.Z-Windows.zip`. The MIT license requires its notice to go with copies of Oopl, and FFmpeg is GPL-licensed, so its license must accompany it too.
 
 ### Troubleshooting
 
@@ -164,12 +164,12 @@ Requirements:
 `OOPL_NOTARIZE=0 sh mac_release.sh` signs without notarizing (quicker, for testing). The script stops if any binary in the app lacks the Developer ID signature or the hardened runtime, or if Apple rejects the app, and prints Apple's log in that case.
 
 #### 5. Package an Unsigned Build Manually
-If you're not signing, put the app and the FFmpeg license in an `Oopl` folder and zip it with `ditto` (Finder's or `zip`'s output can break the app bundle's symlinks and code signature):
+If you're not signing, put the app, `LICENSE` and the FFmpeg license in an `Oopl` folder and zip it with `ditto` (Finder's or `zip`'s output can break the app bundle's symlinks and code signature):
 
 ```bash
 mkdir -p release/Oopl
 ditto dist/Oopl.app release/Oopl/Oopl.app
-cp FFMPEG-LICENSE.txt release/Oopl/
+cp LICENSE FFMPEG-LICENSE.txt release/Oopl/
 ditto -c -k --sequesterRsrc --keepParent release/Oopl Oopl-vX.Y.Z-macOS.zip
 ```
 

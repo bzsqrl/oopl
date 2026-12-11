@@ -12,9 +12,9 @@ Oopl runs on **Windows** and **macOS**. The app works the same on both; where so
 
 | | 🪟 Windows | 🍎 Mac |
 |---|---|---|
-| **System** | Windows 10 or 11 (64-bit) | macOS 14 Sonoma or later |
-| **Hardware** | Any 64-bit PC | Apple Silicon (M1 or later) |
-| **Also needed** | Nothing | Rosetta 2 (see below) |
+| **System** | Windows 10 or 11 (64-bit) | macOS 11 Big Sur or later |
+| **Hardware** | Any 64-bit PC | Apple Silicon or Intel |
+| **Also needed** | Nothing | Rosetta 2 on Apple Silicon (see below) |
 
 Oopl is fully **portable** and bundled with everything it needs, including FFmpeg. There is no installer.
 
@@ -28,7 +28,7 @@ Oopl is fully **portable** and bundled with everything it needs, including FFmpe
 1.  If you received a `.zip`, double-click it to extract `Oopl.app`.
 2.  Drag `Oopl.app` into your **Applications** folder.
 3.  **First launch only**: Oopl is signed and notarized by Apple. The first time you open it, macOS asks whether you're sure you want to open an app downloaded from the internet. Click **Open**. After this, Oopl launches normally.
-4.  **Rosetta 2**: Oopl's video engine needs Apple's Rosetta 2. Most Macs already have it. If exports fail with *"Bad CPU type in executable"*, install it by opening **Terminal** and running:
+4.  **Rosetta 2 (Apple Silicon only)**: Oopl's video engine needs Apple's Rosetta 2 on Apple Silicon Macs; Intel Macs don't need it. Most Apple Silicon Macs already have it. If exports fail with *"Bad CPU type in executable"*, install it by opening **Terminal** and running:
     ```
     softwareupdate --install-rosetta --agree-to-license
     ```
@@ -198,7 +198,7 @@ xattr -cr /Applications/Oopl.app
 A: Rosetta 2 is missing. Install it with `softwareupdate --install-rosetta --agree-to-license` in Terminal.
 
 **Q (🍎 Mac): Will Oopl run on an Intel Mac?**
-A: The current Mac release is built for Apple Silicon only. Intel Mac users can build their own copy from the source code (see `BUILD_INSTRUCTIONS.md`).
+A: Yes. From v1.1.0, the Mac app is universal and runs natively on both Intel and Apple Silicon Macs with macOS 11 Big Sur or later.
 
 **Q (🍎 Mac): Oopl can't read files from my Desktop, Documents or an external drive.**
 A: If macOS asked whether Oopl may access a folder and you clicked **Don't Allow**, re-enable it in **System Settings → Privacy & Security → Files and Folders**.

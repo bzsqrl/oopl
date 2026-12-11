@@ -1,8 +1,11 @@
 #!/bin/sh
-# Builds a signed, notarized Oopl.app and packages it for release as
+# Builds a signed, notarized, universal (Apple silicon + Intel) Oopl.app and
+# packages it for release as
 # Oopl-v<version>-macOS.zip (an Oopl folder with the app and FFMPEG-LICENSE.txt).
 #   sh mac_release.sh
-# Run from anywhere; uses venv311 (or $OOPL_PYTHON) and libs/ffmpeg, libs/ffprobe.
+# Run from anywhere; uses venv-universal (or $OOPL_PYTHON), which must be the
+# python.org universal2 Python (see BUILD_INSTRUCTIONS.md), and libs/ffmpeg,
+# libs/ffprobe. Builds libs/tkdnd with build_tkdnd_mac.sh if it's missing.
 # Signing uses the keychain's Developer ID Application certificate
 # (OOPL_SIGN_IDENTITY picks one if there are several), so no name or team ID is
 # kept in the repository. Notarizing uses the keychain profile made by
@@ -11,7 +14,13 @@
 set -eu
 repo=$(cd "$(dirname "$0")" && pwd)
 cd "$repo"
-python=${OOPL_PYTHON:-$repo/venv311/bin/python}
+python=${OOPL_PYTHON:-$repo/venv-universal/bin/python}
+export OOPL_PYTHON="$python"
+case "$(lipo -archs "$("$python" -c 'import sys; print(sys.executable)')")" in
+	*x86_64*arm64*|*arm64*x86_64*) ;;
+	*) echo "$python is not a universal Python - see BUILD_INSTRUCTIONS.md" >&2; exit 1;;
+esac
+[ -d libs/tkdnd/osx-arm64-tcl9 ] && [ -d libs/tkdnd/osx-x64-tcl9 ] || sh build_tkdnd_mac.sh
 
 # FFmpeg must have the HAP encoder (see CLAUDE.md)
 ./libs/ffmpeg -hide_banner -encoders 2>/dev/null | grep -qE ' hap ' ||
@@ -26,6 +35,22 @@ echo "Signing with $identity"
 OOPL_SIGN_IDENTITY="$identity" "$python" -m PyInstaller --noconfirm --clean Oopl-Mac.spec
 app="$repo/dist/Oopl.app"
 version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$app/Contents/Info.plist")
+archs=$(lipo -archs "$app/Contents/MacOS/Oopl")
+case "$archs" in *x86_64*arm64*|*arm64*x86_64*) ;; *) echo "not universal: $archs" >&2; exit 1;; esac
+# Each CPU's drag-and-drop folder must have its library, or the app won't start
+for folder in osx-arm64-tcl9 osx-x64-tcl9; do
+	ls "$app/Contents/Frameworks/tkinterdnd2/tkdnd/$folder/"libtcl9tkdnd*.dylib >/dev/null 2>&1 ||
+		{ echo "No tkdnd library in the app's $folder" >&2; exit 1; }
+done
+# No binary may need a newer macOS than the app says it runs on
+min_os=$(/usr/libexec/PlistBuddy -c "Print LSMinimumSystemVersion" "$app/Contents/Info.plist")
+too_new=$(find "$app" -type f | while read -r f; do
+	file -b "$f" | grep -q '^Mach-O' || continue
+	for minos in $(otool -l "$f" | awk '/minos/{print $2} /LC_VERSION_MIN_MACOSX/{getline; getline; print $2}'); do
+		[ "$(printf '%s\n%s\n' "$min_os" "$minos" | sort -V | tail -n 1)" = "$min_os" ] || echo "$minos ${f#"$app"/}"
+	done
+done)
+[ -z "$too_new" ] || { echo "Binaries need a newer macOS than $min_os:" >&2; echo "$too_new" >&2; exit 1; }
 
 # Every Mach-O inside must carry our Developer ID and the hardened runtime,
 # or notarization rejects it
@@ -68,4 +93,4 @@ fi
 ditto "$app" "$stage/Oopl.app"
 cp FFMPEG-LICENSE.txt "$stage/"
 ditto -c -k --sequesterRsrc --keepParent "$stage" "$zip"
-echo "$zip"
+echo "$zip ($archs)"

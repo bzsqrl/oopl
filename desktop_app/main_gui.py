@@ -13,6 +13,43 @@ from processor import process_video_crossfade, get_video_duration
 ctk.set_appearance_mode("Dark")
 ctk.set_default_color_theme("blue")
 
+class QueueScrollFrame(ctk.CTkScrollableFrame):
+    """CTkScrollableFrame that scrolls properly with Tk 9 on macOS.
+
+    CustomTkinter's scrolling was written for Tk 8.6. On macOS, Tk 9 sends a
+    mouse-wheel delta of +-120 per notch, which CustomTkinter scrolls as 120
+    lines, and sends trackpad scrolling as <TouchpadScroll>, which
+    CustomTkinter doesn't bind. Elsewhere this is a plain CTkScrollableFrame.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._tk9_mac = sys.platform == "darwin" and int(float(self.tk.call("info", "tclversion"))) >= 9
+        if self._tk9_mac:
+            self.bind_all("<TouchpadScroll>", self._touchpad_scroll_all, add=True)
+
+    def _mouse_wheel_all(self, event):
+        if self._tk9_mac:
+            # One line per notch, as with Tk 8.6
+            notches = int(event.delta / 120) or (1 if event.delta > 0 else -1)
+            event.delta = notches
+        super()._mouse_wheel_all(event)
+
+    def _touchpad_scroll_all(self, event):
+        if not self._check_if_valid_scroll(event.widget):
+            return
+        canvas = self._parent_canvas
+        top, bottom = canvas.yview()
+        if (top, bottom) == (0.0, 1.0):
+            return
+        _, delta_y = (int(v) for v in self.tk.splitlist(self.tk.call("tk::PreciseScrollDeltas", event.delta)))
+        region = canvas.cget("scrollregion").split()
+        height = float(region[3]) - float(region[1]) if len(region) == 4 else 0
+        if delta_y and height > 0:
+            # yview fractions are of the whole scroll region, so convert pixels by its height
+            canvas.yview_moveto(top - delta_y / height)
+
+
 class App(ctk.CTk, TkinterDnD.DnDWrapper):
     def __init__(self):
         super().__init__()
@@ -25,6 +62,10 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.grid_rowconfigure(4, weight=1) # Log area expands
 
         self.queue_items = [] # List of dicts: {'path': str, 'var': BooleanVar, 'widget': CheckBox}
+        # Tk widgets must only be touched from the main thread: worker threads
+        # hand UI updates to it through this queue (see run_in_main)
+        self._main_thread_calls = queue.Queue()
+        self.after(50, self._run_main_thread_calls)
         self.is_processing = False
         self.focused_slider = None
         
@@ -285,7 +326,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.frame_queue_container.grid_columnconfigure(0, weight=1)
         self.frame_queue_container.grid_rowconfigure(0, weight=1)
 
-        self.scroll_queue = ctk.CTkScrollableFrame(self.frame_queue_container, height=150) # Height is relative now
+        self.scroll_queue = QueueScrollFrame(self.frame_queue_container, height=150) # Height is relative now
         self.scroll_queue.grid(row=0, column=0, sticky="nsew")
         self.scroll_queue.grid_columnconfigure(0, weight=1)
         self.scroll_queue.grid_columnconfigure(1, weight=0)
@@ -911,7 +952,23 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         # Snap back logic removed (Real-time updates handle it)
         self.set_focused_slider(self.slider_length)
 
+    def run_in_main(self, func, *args):
+        """Run func(*args) on the main thread (safe to call from any thread)."""
+        self._main_thread_calls.put((func, args))
+
+    def _run_main_thread_calls(self):
+        while True:
+            try:
+                func, args = self._main_thread_calls.get_nowait()
+            except queue.Empty:
+                break
+            func(*args)
+        self.after(50, self._run_main_thread_calls)
+
     def log(self, message):
+        if threading.current_thread() is not threading.main_thread():
+            self.run_in_main(self.log, message)
+            return
         self.textbox_log.insert("end", message + "\n")
         self.textbox_log.see("end")
 
@@ -1033,14 +1090,14 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             self.log(f"CRITICAL ERROR: {str(e)}")
 
         finally:
-            self.is_processing = False
-            self.btn_process.configure(state="normal", text="Start Batch")
-            self.btn_files.configure(state="normal")
-            self.btn_folder.configure(state="normal")
-            self.btn_clear.configure(state="normal")
-            # Clear queue (optional, but good for workflow)
-            # self.file_queue = [] 
-            # self.update_status()
+            self.run_in_main(self.finish_batch)
+
+    def finish_batch(self):
+        self.is_processing = False
+        self.btn_process.configure(state="normal", text="Start Batch")
+        self.btn_files.configure(state="normal")
+        self.btn_folder.configure(state="normal")
+        self.btn_clear.configure(state="normal")
 
 if __name__ == "__main__":
     app = App()

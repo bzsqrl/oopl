@@ -65,32 +65,38 @@ If `pyinstaller` isn't recognized, use `python -m PyInstaller Oopl.spec`. The bu
 
 ## macOS
 
-This section explains how to run and build Oopl on macOS.
+This section explains how to run and build Oopl on macOS. The Mac app is **universal**: one `Oopl.app` runs natively on both Apple Silicon and Intel Macs.
 
 ### Prerequisites
 
-1.  **Python 3.10+**: Ensure Python is installed.
-2.  **FFmpeg Binaries**: You need static binaries for `ffmpeg` and `ffprobe`.
+1.  **Python 3.15 from [python.org](https://www.python.org/downloads/macos/)**: use the macOS installer (`python-3.15.x-macos11.pkg`), which is universal2 and bundles Tcl/Tk 9. Homebrew's Python **won't work**, because it's built for one CPU type only and PyInstaller can only make a universal app from a universal Python.
+    To install only what's needed, without changing your shell profile or adding `/usr/local/bin` links, uncheck everything but **Python Framework** and **Install or upgrade pip** under *Customize*. If you skip that, the installer puts this Python ahead of Homebrew's on your PATH.
+2.  **Xcode Command Line Tools** (`xcode-select --install`), to compile the Intel drag-and-drop library (below).
+3.  **FFmpeg Binaries**: static `ffmpeg` and `ffprobe` builds (see *Prepare Binaries*).
 
 ### Setup
 
 1.  **Clone/Copy Repository**: Get the source code onto your Mac.
-2.  **Create Virtual Environment** (Recommended):
+2.  **Create the build environment**:
     ```bash
-    python3 -m venv venv
-    source venv/bin/activate
+    sh setup_mac_venv.sh
     ```
-3.  **Install Dependencies**:
+    This creates `venv-universal` with the pinned versions in `requirements-mac.txt`. Pillow publishes no universal2 wheel, so the script merges its Apple Silicon and Intel wheels into one. (`requirements.txt` is for Windows.)
+3.  **Build the Intel drag-and-drop library**:
     ```bash
-    pip install -r requirements.txt
+    sh build_tkdnd_mac.sh
     ```
-    *Note: `tkinterdnd2` and `customtkinter` should install without issues.*
+    Oopl bundles its own universal Tk 9 build of tkinterdnd2's drag-and-drop library (tkdnd), because tkinterdnd2's Tk 9 builds don't cover what the app needs:
+    - It has none for Intel. There it falls back to its Tk 8.6 build, which can't load, and the app fails to start with "Unable to load tkdnd library".
+    - Its Apple Silicon one needs macOS 14, while the rest of the app runs on macOS 11.
+
+    The script compiles tkdnd from the same source tkinterdnd2 uses (pinned by commit, with the Tcl/Tk sources pinned by checksum) into `libs/tkdnd/osx-arm64-tcl9` and `libs/tkdnd/osx-x64-tcl9`. The spec bundles those in place of tkinterdnd2's own tkdnd files. `mac_release.sh` runs the script automatically if those folders are missing.
 
 ### Running from Source
 
 1.  Run the app:
     ```bash
-    python desktop_app/main_gui.py
+    venv-universal/bin/python desktop_app/main_gui.py
     ```
     *Note: The app uses `libs/ffmpeg` and `libs/ffprobe` if present (see below), otherwise falls back to `ffmpeg`/`ffprobe` on your PATH.*
 
@@ -121,8 +127,10 @@ As on Windows, place the `ffmpeg` and `ffprobe` binaries in a `libs` folder insi
 Use the provided Mac spec file:
 
 ```bash
-pyinstaller Oopl-Mac.spec
+venv-universal/bin/python -m PyInstaller Oopl-Mac.spec
 ```
+
+The spec builds a universal2 app and stops if `libs/tkdnd` is missing. `ffmpeg` and `ffprobe` can stay Intel-only: Intel Macs run them natively, and Apple Silicon Macs run them through Rosetta 2.
 
 #### 3. Output
 The built application will be in `dist/Oopl.app`.
@@ -139,7 +147,8 @@ It produces `release/Oopl-vX.Y.Z-macOS.zip`, with the version taken from `VERSIO
 Requirements:
 - A **Developer ID Application** certificate (with its private key) in your login keychain. Check with `security find-identity -v -p codesigning`. The script finds it automatically; set `OOPL_SIGN_IDENTITY` if you have more than one.
 - Notary credentials stored once with `xcrun notarytool store-credentials whorld-notary --apple-id <you> --team-id <TEAMID>` (it asks for an app-specific password from account.apple.com). To use a different profile name, set `OOPL_NOTARY_PROFILE`.
-- The `venv311` virtual environment (or point `OOPL_PYTHON` at another Python with the requirements installed). The bundled Python sets the minimum macOS version: Homebrew's Python 3.11 needs macOS 14, which matches `LSMinimumSystemVersion` in the spec.
+- The `venv-universal` environment from `setup_mac_venv.sh` (or point `OOPL_PYTHON` at another universal Python with `requirements-mac.txt` installed). The script stops if the Python or the built app isn't universal.
+- The minimum macOS version is `LSMinimumSystemVersion` in the spec (11.0, which is also the minimum for python.org's Python and Tk 9). The script stops if any binary in the app needs a newer macOS, or if either drag-and-drop folder is missing its library.
 
 `OOPL_NOTARIZE=0 sh mac_release.sh` signs without notarizing (quicker, for testing). The script stops if any binary in the app lacks the Developer ID signature or the hardened runtime, or if Apple rejects the app, and prints Apple's log in that case.
 

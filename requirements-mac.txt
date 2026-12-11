@@ -1,0 +1,8 @@
+customtkinter==6.0.0
+darkdetect==0.8.0
+ffmpeg-python==0.2.0
+future==1.0.0
+packaging==26.4
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+tkinterdnd2==0.7.0

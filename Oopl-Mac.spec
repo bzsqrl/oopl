@@ -23,6 +23,12 @@ binaries_list = [(ffmpeg_path, 'bin'), (ffprobe_path, 'bin')]
 
 # ----------------------------------------------------------------------------
 
+VERSION = '1.0.1'
+
+# Developer ID signing (hardened runtime + timestamp). mac_release.sh sets this
+# from the keychain; unset, PyInstaller signs ad hoc.
+codesign_identity = os.environ.get('OOPL_SIGN_IDENTITY') or None
+
 datas = []
 datas += collect_data_files('customtkinter')
 datas += collect_data_files('tkinterdnd2')
@@ -52,12 +58,12 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
-    codesign_identity=None,
+    codesign_identity=codesign_identity,
     entitlements_file=None,
 )
 coll = COLLECT(
@@ -65,7 +71,7 @@ coll = COLLECT(
     a.binaries,
     a.datas,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
     name='Oopl',
 )
@@ -74,5 +80,11 @@ app = BUNDLE(
     coll,
     name='Oopl.app',
     icon='assets/icon.icns',
-    bundle_identifier='com.antigravity.oopl',
+    bundle_identifier='biz.sqrl.oopl',
+    version=VERSION,
+    info_plist={
+        'CFBundleVersion': VERSION,
+        'LSMinimumSystemVersion': '14.0',
+        'NSHumanReadableCopyright': 'Copyright © 2026 Jeff Matson',
+    },
 )

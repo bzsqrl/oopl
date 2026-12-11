@@ -27,10 +27,7 @@ Oopl is fully **portable** and bundled with everything it needs, including FFmpe
 ### 🍎 Mac: Installing & Launching
 1.  If you received a `.zip`, double-click it to extract `Oopl.app`.
 2.  Drag `Oopl.app` into your **Applications** folder.
-3.  **First launch only**: Because Oopl is not signed by Apple, macOS will block a normal double-click.
-    -   Double-click `Oopl.app`, then dismiss the warning.
-    -   Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Oopl message.
-    -   Confirm with **Open**. After this, Oopl launches normally.
+3.  **First launch only**: Oopl is signed and notarized by Apple. The first time you open it, macOS asks whether you're sure you want to open an app downloaded from the internet. Click **Open**. After this, Oopl launches normally.
 4.  **Rosetta 2**: Oopl's video engine needs Apple's Rosetta 2. Most Macs already have it. If exports fail with *"Bad CPU type in executable"*, install it by opening **Terminal** and running:
     ```
     softwareupdate --install-rosetta --agree-to-license
@@ -192,7 +189,7 @@ A: Only `.mp4`, `.mov`, `.avi` and `.mkv` files are accepted. Convert other form
 A: Some antivirus tools are suspicious of unsigned, self-extracting apps. If you got Oopl from a trusted source, restore it from quarantine and add an exception for it.
 
 **Q (🍎 Mac): "Oopl.app is damaged and can't be opened" or "cannot be opened because the developer cannot be verified".**
-A: This is macOS blocking an unsigned app. Follow the **First launch** steps above (*Privacy & Security → Open Anyway*). If the "damaged" message persists, open **Terminal** and run the command below (adjust the path if Oopl isn't in Applications), then open Oopl again:
+A: Mac releases from v1.0.1 on are signed and notarized, so this shouldn't appear. Download the latest release. Older, unsigned versions need a one-time workaround: double-click the app and dismiss the warning, then go to **System Settings → Privacy & Security** and click **Open Anyway**. If the "damaged" message persists, open **Terminal** and run the command below (adjust the path if Oopl isn't in Applications), then open Oopl again:
 ```
 xattr -cr /Applications/Oopl.app
 ```

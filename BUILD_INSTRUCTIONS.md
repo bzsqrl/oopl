@@ -127,8 +127,24 @@ pyinstaller Oopl-Mac.spec
 #### 3. Output
 The built application will be in `dist/Oopl.app`.
 
-#### 4. Package for Release
-Put the app and the FFmpeg license in an `Oopl` folder and zip it with `ditto` (Finder's or `zip`'s output can break the app bundle's symlinks and code signature):
+#### 4. Signed Release (Developer ID)
+Releases are signed with a Developer ID Application certificate and notarized by Apple, so they open without Gatekeeper's warning. One script does the build, signing, notarization, stapling and packaging:
+
+```bash
+sh mac_release.sh
+```
+
+It produces `release/Oopl-vX.Y.Z-macOS.zip`, with the version taken from `VERSION` in `Oopl-Mac.spec`. Bump it there before each release.
+
+Requirements:
+- A **Developer ID Application** certificate (with its private key) in your login keychain. Check with `security find-identity -v -p codesigning`. The script finds it automatically; set `OOPL_SIGN_IDENTITY` if you have more than one.
+- Notary credentials stored once with `xcrun notarytool store-credentials whorld-notary --apple-id <you> --team-id <TEAMID>` (it asks for an app-specific password from account.apple.com). To use a different profile name, set `OOPL_NOTARY_PROFILE`.
+- The `venv311` virtual environment (or point `OOPL_PYTHON` at another Python with the requirements installed). The bundled Python sets the minimum macOS version: Homebrew's Python 3.11 needs macOS 14, which matches `LSMinimumSystemVersion` in the spec.
+
+`OOPL_NOTARIZE=0 sh mac_release.sh` signs without notarizing (quicker, for testing). The script stops if any binary in the app lacks the Developer ID signature or the hardened runtime, or if Apple rejects the app, and prints Apple's log in that case.
+
+#### 5. Package an Unsigned Build Manually
+If you're not signing, put the app and the FFmpeg license in an `Oopl` folder and zip it with `ditto` (Finder's or `zip`'s output can break the app bundle's symlinks and code signature):
 
 ```bash
 mkdir -p release/Oopl
@@ -139,7 +155,7 @@ ditto -c -k --sequesterRsrc --keepParent release/Oopl Oopl-vX.Y.Z-macOS.zip
 
 ### Troubleshooting
 
--   **"App is damaged" or Security Warning**: macOS often blocks unsigned apps. You may need to go to *System Settings > Privacy & Security* to allow it, or run:
+-   **"App is damaged" or Security Warning**: macOS blocks unsigned apps (anything not built with `mac_release.sh`). You may need to go to *System Settings > Privacy & Security* to allow it, or run:
     ```bash
     xattr -cr dist/Oopl.app
     ```

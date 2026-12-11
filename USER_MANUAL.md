@@ -205,3 +205,7 @@ A: If macOS asked whether Oopl may access a folder and you clicked **Don't Allow
 
 **Q: How do I build Oopl myself?**
 A: See `BUILD_INSTRUCTIONS.md` in the source code for Windows and Mac build steps.
+
+## 📄 License
+
+Oopl is free software under the MIT License (see `LICENSE` in the source code). The FFmpeg bundled with the app is a separate program under the GNU GPL version 3 (see `FFMPEG-LICENSE.txt`, included in each download).
